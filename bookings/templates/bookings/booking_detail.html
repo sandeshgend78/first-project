@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Booking Details - CineBook{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h1 class="mb-4"><i class="fas fa-receipt"></i> Booking Details</h1>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Booking Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Booking #{{ booking.booking_id }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Status:</strong> <span class="badge bg-{% if booking.status == 'confirmed' %}success{% elif booking.status == 'pending' %}warning{% else %}danger{% endif %}">{{ booking.get_status_display }}</span></p>
+                            <p><strong>Booking Date:</strong> {{ booking.created_at|date:"d M Y, H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Total Amount:</strong> ₹{{ booking.final_amount }}</p>
+                            <p><strong>Discount:</strong> -₹{{ booking.discount_amount }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Movie & Show Details -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Movie & Show Details</h5>
+                </div>
+                <div class="card-body">
+                    {% if tickets %}
+                        {% with ticket=tickets.first %}
+                            <p><strong>Movie:</strong> {{ ticket.show.movie.title }}</p>
+                            <p><strong>Theatre:</strong> {{ ticket.show.screen.theatre.name }}</p>
+                            <p><strong>Screen:</strong> {{ ticket.show.screen.name }}</p>
+                            <p><strong>Date & Time:</strong> {{ ticket.show.show_date|date:"d M Y" }} at {{ ticket.show.show_time|time:"H:i" }}</p>
+                        {% endwith %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Tickets -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Tickets</h5>
+                </div>
+                <div class="card-body">
+                    {% if tickets %}
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Seat</th>
+                                    <th>Ticket ID</th>
+                                    <th>Price</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ticket in tickets %}
+                                    <tr>
+                                        <td><strong>{{ ticket.seat.row }}{{ ticket.seat.seat_number }}</strong></td>
+                                        <td>{{ ticket.ticket_id }}</td>
+                                        <td>₹{{ ticket.final_price }}</td>
+                                        <td>
+                                            {% if booking.status == 'confirmed' %}
+                                                <a href="{% url 'bookings:download_ticket' ticket.ticket_id %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-download"></i> Download
+                                                </a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p class="text-muted">No tickets available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Actions -->
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    {% if booking.status == 'pending' %}
+                        <a href="{% url 'payments:payment_gateway' booking.pk %}" class="btn btn-success btn-block mb-2">
+                            <i class="fas fa-credit-card"></i> Make Payment
+                        </a>
+                    {% elif booking.status == 'confirmed' %}
+                        {% if payment %}
+                            <a href="{% url 'payments:invoice' payment.pk %}" class="btn btn-info btn-block mb-2">
+                                <i class="fas fa-file-pdf"></i> Download Invoice
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'bookings:cancel_booking' booking.pk %}" class="btn btn-warning btn-block mb-2" onclick="return confirm('Are you sure?')">
+                            <i class="fas fa-times"></i> Cancel Booking
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'bookings:booking_list' %}" class="btn btn-secondary btn-block">
+                        <i class="fas fa-arrow-left"></i> Back to Bookings
+                    </a>
+                </div>
+            </div>
+
+            <!-- Payment Information -->
+            {% if payment %}
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Payment Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Payment ID:</strong> {{ payment.payment_id }}</p>
+                        <p><strong>Status:</strong> <span class="badge bg-{% if payment.status == 'completed' %}success{% else %}warning{% endif %}">{{ payment.get_status_display }}</span></p>
+                        <p><strong>Amount:</strong> ₹{{ payment.amount }}</p>
+                        <p><strong>Date:</strong> {{ payment.created_at|date:"d M Y, H:i" }}</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

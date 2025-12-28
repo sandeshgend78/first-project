@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Booking Confirmed - CineBook{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <!-- Success Message -->
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <h4 class="alert-heading"><i class="fas fa-check-circle"></i> Booking Confirmed!</h4>
+                <p>Your booking has been confirmed. Your tickets are ready to download.</p>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Booking Details -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Booking Confirmation</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Booking ID:</strong> <span class="badge bg-primary">{{ booking.booking_id }}</span></p>
+                            <p><strong>Status:</strong> <span class="badge bg-success">Confirmed</span></p>
+                            <p><strong>Booking Date:</strong> {{ booking.created_at|date:"d M Y, H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Total Amount:</strong> <span class="fs-5">₹{{ booking.final_amount }}</span></p>
+                            <p><strong>Payment Method:</strong> {{ payment.payment_method.name|default:"Online" }}</p>
+                            <p><strong>Payment Status:</strong> <span class="badge bg-success">Completed</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Movie & Show Details -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Movie & Show Details</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Movie:</strong> {{ booking.show.movie.title }}</p>
+                    <p><strong>Theatre:</strong> {{ booking.show.screen.theatre.name }}</p>
+                    <p><strong>Screen:</strong> {{ booking.show.screen.name }}</p>
+                    <p><strong>Date & Time:</strong> {{ booking.show.show_date|date:"d M Y" }} at {{ booking.show.show_time|time:"H:i" }}</p>
+                </div>
+            </div>
+
+            <!-- Tickets -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Your Tickets</h5>
+                </div>
+                <div class="card-body">
+                    {% if booking.tickets.all %}
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Seat</th>
+                                    <th>Ticket ID</th>
+                                    <th>Price</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ticket in booking.tickets.all %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ ticket.seat.row }}{{ ticket.seat.seat_number }}</strong>
+                                            <br>
+                                            <small class="text-muted">({{ ticket.seat.get_seat_type_display }})</small>
+                                        </td>
+                                        <td><code>{{ ticket.ticket_id }}</code></td>
+                                        <td>₹{{ ticket.final_price }}</td>
+                                        <td>
+                                            {% if ticket.qr_code %}
+                                                <a href="{% url 'bookings:download_ticket' ticket.ticket_id %}" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-download"></i> Download
+                                                </a>
+                                            {% else %}
+                                                <span class="badge bg-warning">QR Pending</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p class="text-muted">No tickets available.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Important Information -->
+            <div class="card border-warning mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Important Information</h5>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li>Please arrive at the theatre <strong>15 minutes before</strong> the show time.</li>
+                        <li>Carry your booking confirmation or ticket QR code for entry.</li>
+                        <li>Cancellations are allowed up to <strong>2 hours before</strong> the show time.</li>
+                        <li>For any queries, contact <strong>{{ settings.CONTACT_EMAIL }}</strong></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-grid gap-2 d-sm-flex">
+                <a href="{% url 'bookings:booking_detail' booking.pk %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-receipt"></i> View Booking Details
+                </a>
+                <a href="{% url 'bookings:booking_list' %}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-list"></i> My Bookings
+                </a>
+                <a href="{% url 'movies:movie_list' %}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-film"></i> Book More
+                </a>
+            </div>
+
+            <!-- Divider -->
+            <hr class="my-5">
+
+            <!-- Footer Note -->
+            <p class="text-center text-muted">
+                <small>A confirmation email has been sent to <strong>{{ request.user.email }}</strong></small>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

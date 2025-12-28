@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Bookings - CineBook{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1 class="mb-4">
+                <i class="fas fa-ticket-alt"></i> My Bookings
+            </h1>
+        </div>
+    </div>
+
+    {% if bookings %}
+        <div class="row">
+            {% for booking in bookings %}
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header {% if booking.status == 'confirmed' %}bg-success{% elif booking.status == 'cancelled' %}bg-danger{% else %}bg-warning{% endif %} text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Booking #{{ booking.id }}</h5>
+                                <span class="badge bg-light text-dark">{{ booking.get_status_display }}</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-2">
+                                <strong><i class="fas fa-film"></i> Movie:</strong> {{ booking.show.movie.title }}
+                            </p>
+                            <p class="mb-2">
+                                <strong><i class="fas fa-building"></i> Theatre:</strong> {{ booking.show.screen.theatre.name }}
+                            </p>
+                            <p class="mb-2">
+                                <strong><i class="fas fa-video"></i> Screen:</strong> {{ booking.show.screen.name }}
+                            </p>
+                            <p class="mb-2">
+                                <strong><i class="fas fa-calendar-alt"></i> Date & Time:</strong><br>
+                                {{ booking.show.show_date|date:"d M Y" }} at {{ booking.show.show_time|time:"H:i" }}
+                            </p>
+                            <p class="mb-2">
+                                <strong><i class="fas fa-chair"></i> Seats:</strong>
+                                {{ booking.get_seat_numbers }}
+                            </p>
+                            <p class="mb-2">
+                                <strong><i class="fas fa-rupee-sign"></i> Total Amount:</strong> ₹{{ booking.total_amount }}
+                            </p>
+                            <p class="mb-3">
+                                <strong><i class="fas fa-calendar"></i> Booked on:</strong> {{ booking.booking_date|date:"d M Y" }} at {{ booking.booking_date|time:"H:i" }}
+                            </p>
+
+                            <div class="alert alert-info mb-3" role="alert">
+                                <strong><i class="fas fa-qrcode"></i> Confirmation:</strong><br>
+                                Booking Reference: <code>{{ booking.booking_reference }}</code>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'bookings:booking_detail' booking.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> View Details
+                                </a>
+                                {% if booking.status == 'confirmed' %}
+                                    <a href="{% url 'bookings:cancel_booking' booking.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?');">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </a>
+                                {% endif %}
+                                <a href="{% url 'bookings:download_ticket' booking.id %}" class="btn btn-sm btn-success">
+                                    <i class="fas fa-download"></i> Download Ticket
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info text-center" role="alert">
+            <i class="fas fa-inbox"></i>
+            <h5>No Bookings Yet</h5>
+            <p>You haven't made any bookings. Start booking your favourite movies now!</p>
+            <a href="{% url 'movies:movie_list' %}" class="btn btn-primary mt-3">
+                <i class="fas fa-search"></i> Browse Movies
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .card {
+        border: none;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15) !important;
+    }
+</style>
+{% endblock %}
